@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Unit Transformer Challenge</title>
+    <style>
+        body { font-family: sans-serif; background: #fff; color: #222; text-align: center; padding: 50px; }
+        .card { background: #fff; padding: 30px; border-radius: 15px; border: 2px solid #4da3ff; display: inline-block; }
+        .unit-box { font-size: 1.5rem; margin: 20px; padding: 10px; background: #fff; border-radius: 5px; }
+        .options { display: flex; gap: 10px; justify-content: center; margin-top: 20px; }
+        button { padding: 15px; cursor: pointer; border: none; border-radius: 5px; background: #4da3ff; color: white; font-weight: bold; }
+        button:hover { background: #007bff; }
+        #msg { margin-top: 20px; font-style: italic; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>Ratio and Proportion</h1>
+        <p>B8.1.4.1.1 Use ratio reasoning to convert measurement units; manipulate and transform units appropriately when multiplying or dividing quantities.</p>
+        <div id="score">Solved: 0</div>
+        <div class="unit-box" id="problem">Convert 5km to meters</div>
+        <p>Pick the correct conversion ratio:</p>
+        <div class="options" id="btns"></div>
+        <div id="msg"></div>
+    </div>
+
+    <script>
+        let score = 0;
+        const ctx = new AudioContext();
+
+        const challenges = [
+            { q: "5 km ➔ meters", a: "× 1000", f: ["÷ 1000", "× 100", "÷ 100"] },
+            { q: "2000 g ➔ kg", a: "÷ 1000", f: ["× 1000", "÷ 100", "× 100"] },
+            { q: "3 m² ➔ cm²", a: "× 10,000", f: ["× 100", "× 1000", "÷ 10,000"] },
+            { q: "120 mins ➔ hours", a: "÷ 60", f: ["× 60", "÷ 120", "× 24"] }
+        ];
+
+        function sound(type) {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.connect(g); g.connect(ctx.destination);
+            o.frequency.value = type === 'up' ? 600 : 150;
+            o.start();
+            g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.3);
+            o.stop(ctx.currentTime + 0.3);
+        }
+
+        function load() {
+            const c = challenges[Math.floor(Math.random() * challenges.length)];
+            document.getElementById('problem').innerText = c.q;
+            const b = document.getElementById('btns');
+            b.innerHTML = '';
+            [c.a, ...c.f].sort(() => Math.random() - 0.5).forEach(opt => {
+                const btn = document.createElement('button');
+                btn.innerText = opt;
+                btn.onclick = () => {
+                    if(opt === c.a) {
+                        score++; sound('up');
+                        document.getElementById('msg').innerText = "Correct! Units cancelled properly.";
+                    } else {
+                        sound('down');
+                        document.getElementById('msg').innerText = "Wrong ratio! Watch the scale.";
+                    }
+                    document.getElementById('score').innerText = "Solved: " + score;
+                    setTimeout(load, 1500);
+                };
+                b.appendChild(btn);
+            });
+        }
+        load();
+    </script>
+</body>
+</html>
