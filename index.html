@@ -1,74 +1,158 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Unit Transformer Challenge</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unit Lab: Ratio Reasoning</title>
+    <link href="https://fonts.googleapis.com/css2?family=Short+Stack&display=swap" rel="stylesheet">
     <style>
-        body { font-family: sans-serif; background: #fff; color: #222; text-align: center; padding: 50px; }
-        .card { background: #fff; padding: 30px; border-radius: 15px; border: 2px solid #4da3ff; display: inline-block; }
-        .unit-box { font-size: 1.5rem; margin: 20px; padding: 10px; background: #fff; border-radius: 5px; }
-        .options { display: flex; gap: 10px; justify-content: center; margin-top: 20px; }
-        button { padding: 15px; cursor: pointer; border: none; border-radius: 5px; background: #4da3ff; color: white; font-weight: bold; }
-        button:hover { background: #007bff; }
-        #msg { margin-top: 20px; font-style: italic; }
+        :root {
+            --paper: #fffef0;
+            --ink: #2d3436;
+            --pencil: #636e72;
+            --highlighter: #55efc4;
+            --error: #fab1a0;
+        }
+
+        body {
+            font-family: 'Short Stack', cursive;
+            background-color: #f0f2f5;
+            background-image: linear-gradient(0deg, #ccc 1px, transparent 1px), linear-gradient(90deg, #ccc 1px, transparent 1px);
+            background-size: 30px 30px;
+            display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0;
+        }
+
+        #game-card {
+            background: var(--paper); padding: 30px; width: 95%; max-width: 500px;
+            border: 4px solid var(--ink); border-radius: 10px 80px 15px 100px / 120px 15px 100px 15px;
+            box-shadow: 15px 15px 0px var(--pencil); text-align: center;
+        }
+        img{float: left;}
+        .quest-box { font-size: 1.4rem; margin: 20px 0; padding: 25px; border: 2px dashed var(--pencil); border-radius: 15px; background: #fff; min-height: 60px; display: flex; align-items: center; justify-content: center; line-height: 1.4; }
+        
+        .progress { font-size: 0.9rem; color: var(--pencil); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px; }
+
+        input {
+            font-family: 'Short Stack'; font-size: 1.8rem; padding: 10px; width: 160px; 
+            text-align: center; border: 3px solid var(--ink); border-radius: 8px; outline: none; background: transparent;
+        }
+
+        button { 
+            margin-top: 25px; background: var(--ink); color: white; border: none; 
+            padding: 15px 40px; border-radius: 5px; cursor: pointer; font-size: 1.3rem;
+            font-family: 'Short Stack'; transition: 0.2s;
+        }
+        button:hover { transform: scale(1.05) rotate(-1deg); }
+
+        #feedback { margin-top: 20px; height: 30px; font-weight: bold; font-size: 1.2rem; }
+        .hidden { display: none; }
     </style>
 </head>
 <body>
 
-    <div class="card">
-        <h1>Ratio and Proportion</h1>
+<div id="game-card">
+    <div id="game-ui">
+        <img src="asset/photo_2026-02-10_07-43-14-removebg-preview.png" alt="logo" height="50">
+        <h1 style="margin: 10px 0;">Unit Lab</h1>
         <p>B8.1.4.1.1 Use ratio reasoning to convert measurement units; manipulate and transform units appropriately when multiplying or dividing quantities.</p>
-        <div id="score">Solved: 0</div>
-        <div class="unit-box" id="problem">Convert 5km to meters</div>
-        <p>Pick the correct conversion ratio:</p>
-        <div class="options" id="btns"></div>
-        <div id="msg"></div>
+        <p style="color: var(--pencil);">Apply ratio reasoning to solve the conversion.</p>
+         <div class="progress">Experiment <span id="q-num">1</span> / 10</div>
+        
+        <div class="quest-box" id="problem">Loading experiment...</div>
+
+        <input type="number" id="user-ans" placeholder="???" step="any" autofocus>
+        <br>
+        <button onclick="check()">Analyze Units</button>
+        <div id="feedback"></div>
     </div>
 
-    <script>
-        let score = 0;
-        const ctx = new AudioContext();
+    <div id="result-screen" class="hidden">
+        <div style="font-size: 4rem;">🧪</div>
+        <h1>Lab Report</h1>
+        <p id="final-msg"></p>
+        <p style="font-size: 3rem; margin: 15px 0;">Accuracy: <span id="final-score"></span>/10</p>
+        <button onclick="location.reload()">New Research Session</button>
+    </div>
+</div>
 
-        const challenges = [
-            { q: "5 km ➔ meters", a: "× 1000", f: ["÷ 1000", "× 100", "÷ 100"] },
-            { q: "2000 g ➔ kg", a: "÷ 1000", f: ["× 1000", "÷ 100", "× 100"] },
-            { q: "3 m² ➔ cm²", a: "× 10,000", f: ["× 100", "× 1000", "÷ 10,000"] },
-            { q: "120 mins ➔ hours", a: "÷ 60", f: ["× 60", "÷ 120", "× 24"] }
-        ];
+<script>
+    let current = 1;
+    let score = 0;
+    let audioCtx;
 
-        function sound(type) {
-            const o = ctx.createOscillator();
-            const g = ctx.createGain();
-            o.connect(g); g.connect(ctx.destination);
-            o.frequency.value = type === 'up' ? 600 : 150;
-            o.start();
-            g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.3);
-            o.stop(ctx.currentTime + 0.3);
+    const missions = [
+        { q: "Convert 5.4 km to metres (m).", a: 5400 },
+        { q: "A package weighs 3500g. Convert to kilograms (kg).", a: 3.5 },
+        { q: "Convert 2.5 Litres to millilitres (ml).", a: 2500 },
+        { q: "A timer ran for 480 seconds. How many minutes is that?", a: 8 },
+        { q: "Convert 0.85 kg to grams (g).", a: 850 },
+        { q: "A cyclist moves at 5 m/s. How many metres in 1 minute?", a: 300 },
+        { q: "Convert 1250ml to Litres (L).", a: 1.25 },
+        { q: "Convert 2500cm to metres (m).", a: 25 },
+        { q: "Convert 36 km/h to m/s. (Divide by 3.6)", a: 10 },
+        { q: "Convert 3 days into hours.", a: 72 }
+    ];
+
+    function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    
+    function playSound(freq, type, dur) {
+        initAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+    }
+
+    function generate() {
+        if (current > missions.length) { showResults(); return; }
+        const q = missions[current - 1];
+        document.getElementById('problem').innerText = q.q;
+        document.getElementById('q-num').innerText = current;
+        document.getElementById('user-ans').value = "";
+        document.getElementById('user-ans').focus();
+    }
+
+    function check() {
+        const uAns = parseFloat(document.getElementById('user-ans').value);
+        const correct = missions[current - 1].a;
+        const fb = document.getElementById('feedback');
+
+        if (uAns === correct) {
+            score++;
+            fb.innerText = "Unit Match Confirmed!"; fb.style.color = "var(--highlighter)";
+            playSound(523, 'sine', 0.4); 
+            setTimeout(() => playSound(659, 'sine', 0.4), 100); 
+        } else {
+            fb.innerText = "Ratio Error! Target: " + correct; fb.style.color = "var(--error)";
+            playSound(180, 'sawtooth', 0.6);
         }
 
-        function load() {
-            const c = challenges[Math.floor(Math.random() * challenges.length)];
-            document.getElementById('problem').innerText = c.q;
-            const b = document.getElementById('btns');
-            b.innerHTML = '';
-            [c.a, ...c.f].sort(() => Math.random() - 0.5).forEach(opt => {
-                const btn = document.createElement('button');
-                btn.innerText = opt;
-                btn.onclick = () => {
-                    if(opt === c.a) {
-                        score++; sound('up');
-                        document.getElementById('msg').innerText = "Correct! Units cancelled properly.";
-                    } else {
-                        sound('down');
-                        document.getElementById('msg').innerText = "Wrong ratio! Watch the scale.";
-                    }
-                    document.getElementById('score').innerText = "Solved: " + score;
-                    setTimeout(load, 1500);
-                };
-                b.appendChild(btn);
-            });
-        }
-        load();
-    </script>
+        current++;
+        setTimeout(() => { fb.innerText = ""; generate(); }, 1800);
+    }
+
+    function showResults() {
+        document.getElementById('game-ui').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        document.getElementById('final-score').innerText = score;
+        
+        const msg = document.getElementById('final-msg');
+        if (score === 10) msg.innerText = "Excellent! Your unit analysis is perfect.";
+        else if (score >= 7) msg.innerText = "Good work. You have a strong grasp of ratios!";
+        else msg.innerText = "Keep practicing. Units are just numbers in disguise!";
+    }
+
+    document.getElementById('user-ans').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') check();
+    });
+
+    generate();
+</script>
 </body>
 </html>
